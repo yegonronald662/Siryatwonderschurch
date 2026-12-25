@@ -1843,5 +1843,111 @@ function boot() {
 }
 boot();
 </script>
+ <script>
+(function () {
+  'use strict';
+  /* PUT YOUR 6 PICTURES HERE (file names in the same folder as index.html) */
+  var PHOTOS = ['photo1.jpg', 'photo2.jpg', 'photo3.jpg', 'photo4.jpg', 'photo5.jpg', 'photo6.jpg'];
+  var NAME = 'Siryat Wonders Church';
+  var PHOTO_STRENGTH = 0.22;   /* 0.10 faint - 0.25 strong */
+  var SECONDS = 6;             /* time for each picture */
+
+  var css = document.createElement('style');
+  css.textContent = `
+@media screen{
+ .wfx{position:fixed;top:0;left:0;right:0;height:100vh;z-index:-1;overflow:hidden;pointer-events:none}
+ .wfx-slide{position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden;opacity:0;transform:translate3d(0,0,0);transition:transform 1.8s ease-in-out,opacity 1.8s ease-in-out}
+ .wfx-img{position:absolute;top:0;left:0;width:100%;height:100%;background-size:cover;background-position:center;animation:wfxPan 14s ease-in-out infinite alternate}
+ .wfx-b{position:absolute;left:0;top:0;opacity:.65}
+ .wfx-up{animation:wfxUp linear infinite}
+ .wfx-across{animation:wfxAcross linear infinite}
+ .wfx-b svg{display:block;width:100%;animation:wfxSway 3s ease-in-out infinite alternate}
+ .wfx-name{position:fixed;left:0;right:0;bottom:7vh;height:1.5em;overflow:hidden;z-index:35;pointer-events:none;font:700 clamp(2rem,9vw,5rem)/1.4 Georgia,serif;color:#2563eb;opacity:.2}
+ .wfx-name span{position:absolute;left:0;white-space:nowrap;animation:wfxName 16s linear infinite}
+ .card,.stat,.foot{background:rgba(255,255,255,.86)}
+ .sec.alt,.auth-r{background:rgba(255,255,255,.78)}
+ .hero{background:linear-gradient(150deg,rgba(11,31,75,.86),rgba(29,78,216,.8))}
+ .auth-l{background:linear-gradient(160deg,rgba(11,31,75,.88),rgba(6,16,48,.9))}
+}
+@keyframes wfxPan{from{transform:scale(1.14) translateX(-5%)}to{transform:scale(1.14) translateX(5%)}}
+@keyframes wfxUp{from{transform:translate(0,110vh)}to{transform:translate(var(--dx),-35vh)}}
+@keyframes wfxAcross{from{transform:translate(-20vw,0)}50%{transform:translate(50vw,-8vh)}to{transform:translate(120vw,0)}}
+@keyframes wfxSway{from{transform:translateY(-8px) rotate(-6deg)}to{transform:translateY(8px) rotate(6deg)}}
+@keyframes wfxName{from{transform:translateX(-100%)}to{transform:translateX(100vw)}}
+@media screen and (prefers-reduced-motion:reduce){
+ .wfx-img,.wfx-name span{animation:none}
+ .wfx-b{display:none}
+ .wfx-slide{transform:none!important}
+}
+@media print{.wfx,.wfx-name{display:none!important}}
+`;
+  document.head.appendChild(css);
+
+  function make(cls, parent) {
+    var d = document.createElement('div');
+    d.className = cls;
+    parent.appendChild(d);
+    return d;
+  }
+  var bg = make('wfx', document.body);
+  var show = make('', bg);
+  show.style.opacity = PHOTO_STRENGTH;
+
+  /* ---- picture slideshow ---- */
+  var slides = PHOTOS.map(function (file, i) {
+    var s = make('wfx-slide', show), pic = make('wfx-img', s), test = new Image();
+    function use(src) { pic.style.backgroundImage = 'url("' + src + '")'; }
+    test.onload = function () { use(file); };
+    test.onerror = function () { try { use(scene(i)); } catch (e) { } };
+    test.src = file;
+    return s;
+  });
+  var MOVES = ['100%,0', '0,100%', '-100%,0', '0,-100%'];  /* right, bottom, left, top */
+  var now = 0, turn = 0;
+  slides[0].style.opacity = 1;
+  setInterval(function () {
+    if (document.hidden) return;
+    var old = slides[now];
+    now = (now + 1) % slides.length;
+    var cur = slides[now], move = MOVES[turn++ % 4].split(',');
+    cur.style.transition = 'none';
+    cur.style.transform = 'translate3d(' + move[0] + ',' + move[1] + ',0)';
+    void cur.offsetWidth;
+    cur.style.transition = '';
+    cur.style.transform = 'translate3d(0,0,0)';
+    cur.style.opacity = 1;
+    old.style.transform = 'translate3d(' + move.map(function (v) { return v === '0' ? '0' : (v.charAt(0) === '-' ? v.slice(1) : '-' + v); }).join(',') + ',0)';
+    old.style.opacity = 0;
+  }, SECONDS * 1000);
+
+  /* ---- balloons ---- */
+  var COLOURS = ['#c9a227', '#2563eb', '#e05265', '#14a37f', '#8b5cf6', '#f08a3c'];
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  var total = window.innerWidth < 700 ? 10 : 16;
+  for (var n = 0; n < total; n++) {
+    var across = n % 2 === 0, time = rand(16, 32), c = COLOURS[n % COLOURS.length];
+    var b = make('wfx-b ' + (across ? 'wfx-across' : 'wfx-up'), bg);
+    b.style.width = rand(32, 62) + 'px';
+    b.style.animationDuration = time + 's';
+    b.style.animationDelay = -rand(0, time) + 's';
+    if (across) {
+      b.style.top = rand(8, 78) + 'vh';
+      if (n % 4 === 0) b.style.animationDirection = 'reverse';
+    } else {
+      b.style.left = rand(5, 85) + 'vw';
+      b.style.setProperty('--dx', rand(-30, 30) + 'vw');
+    }
+    b.innerHTML = '<svg viewBox="0 0 60 130"><path d="M30 72C20 90 42 100 30 128" fill="none" stroke="#6b7794"/>'
+      + '<ellipse cx="30" cy="36" rx="27" ry="34" fill="' + c + '"/><ellipse cx="20" cy="22" rx="7" ry="11" fill="#fff" opacity=".45"/>'
+      + '<path d="M30 68l-5 8h10z" fill="' + c + '"/></svg>';
+  }
+
+  /* ---- moving church name ---- */
+  var title = make('wfx-name', document.body), word = document.createElement('span');
+  title.setAttribute('aria-hidden', 'true');
+  word.textContent = NAME;
+  title.appendChild(word);
+})();
+</script>
 </body>
 </html>
