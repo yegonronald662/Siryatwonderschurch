@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b1f4b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <title>Siryat Wonders Church Management System (SWCMS) – DEMO</title>
 <style id="appcss">
 :root{--navy:#0b1f4b;--navy2:#14306f;--blue:#2563eb;--blue2:#1d4ed8;--gold:#c9a227;--gold2:#f0d575;--bg:#f2f5fb;--card:#fff;--text:#18233f;--muted:#65728c;--line:#e2e8f3;--ok:#0f7b5a;--okbg:#e3f6ee;--warn:#9a6700;--warnbg:#fff4d6;--bad:#b42318;--badbg:#fde8e6;--info:#1d4ed8;--infobg:#e6eeff;--rad:14px;--shadow:0 6px 24px rgba(11,31,75,.08);--fs:16px}
@@ -1948,6 +1948,37 @@ boot();
   word.textContent = NAME;
   title.appendChild(word);
 })();
+</script>
+ <script>
+/* REAL EMAIL CODES */
+const EMAIL_URL = 'PASTE_YOUR_EXEC_LINK_HERE';
+
+createVerification = function (key, purpose) {
+  const u = getUser(key.replace('rec:', ''));
+  const code = String(100000 + randInt(900000));
+  fetch(EMAIL_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ email: u.email, code }) })
+    .then(r => r.json())
+    .then(out => {
+      if (!out.ok) return toast(out.msg, 'err');
+      DB.verifs = DB.verifs.filter(v => v.key !== key);
+      DB.verifs.push({ key, purpose, code, expires: Date.now() + 600000, tries: 0 });
+      save();
+      toast('Code sent. Check your email and spam folder.', 'info');
+    })
+    .catch(() => toast('Could not send the email. Check the link and your internet.', 'err'));
+  return '';
+};
+ACT.resendCode = el => createVerification(el.dataset.uid, 'verify');
+
+/* hide the demo code on screen */
+const hideDemo = view => r => view(r)
+  .replace(/<div class="notice warn">.*?<\/div>/, '<div class="notice info">Enter the code sent to your email. Check spam too.</div>')
+  .replace(/We sent a code to [^<]*? and /, 'We sent a code to ');
+V.verify = hideDemo(V.verify);
+V.recover = hideDemo(V.recover);
+const oldToast = toast;
+toast = (m, t) => { if (!/\(simulated\)/.test(m)) oldToast(m, t); };
+if (/verify|recover/.test(location.hash)) render();
 </script>
 </body>
 </html>
