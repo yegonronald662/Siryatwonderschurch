@@ -1981,5 +1981,49 @@ const oldToast = toast;
 toast = (m, t) => { if (!/\(simulated\)/.test(m)) oldToast(m, t); };
 if (/verify|recover/.test(location.hash)) render();
 </script>
+<!-- CHRISTMAS & NEW YEAR DECORATIONS -->
+<style>
+.fx-lights{position:fixed;left:0;right:0;top:28px;display:flex;justify-content:space-around;border-top:2px solid #14532d;z-index:55;pointer-events:none}
+.fx-lights i{width:10px;height:15px;border-radius:50%;background:currentColor;box-shadow:0 0 10px 3px currentColor;animation:fxBlink 1.4s ease-in-out infinite}
+@keyframes fxBlink{50%{opacity:.2;box-shadow:none}}
+.fx-fall{position:fixed;top:-40px;z-index:54;pointer-events:none;animation:fxFall linear infinite}
+@keyframes fxFall{to{transform:translate(40px,110vh) rotate(360deg)}}
+.fx-greet{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:92vw;z-index:56;background:linear-gradient(135deg,#b91c1c,#166534);color:#fff;border:2px solid #f0d575;border-radius:30px;padding:8px 14px;text-align:center;font:bold 15px Georgia,serif;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.fx-greet button{background:none;border:0;color:#fff;font-size:18px;margin-left:8px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.fx-fall{display:none}.fx-lights i{animation:none}}
+@media print{.fx-lights,.fx-fall,.fx-greet{display:none}}
+</style>
+<script>
+(function () {
+  const add = (tag, cls, parent) => { const e = document.createElement(tag); e.className = cls; e.setAttribute('aria-hidden', 'true'); (parent || document.body).appendChild(e); return e; };
+
+  /* blinking lights */
+  const lights = add('div', 'fx-lights');
+  const colours = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ec4899'];
+  for (let i = 0; i < 18; i++) {
+    const bulb = add('i', '', lights);
+    bulb.style.color = colours[i % 5];
+    bulb.style.animationDelay = (i % 3) * 0.45 + 's';
+  }
+
+  /* falling flowers, snow and stars */
+  const shapes = ['🌸', '🌺', '🌼', '❄️', '⭐', '🌹'];
+  for (let i = 0; i < 16; i++) {
+    const f = add('span', 'fx-fall');
+    f.textContent = shapes[i % shapes.length];
+    f.style.left = Math.random() * 95 + 'vw';
+    f.style.fontSize = 14 + Math.random() * 14 + 'px';
+    f.style.animationDuration = 9 + Math.random() * 9 + 's';
+    f.style.animationDelay = -Math.random() * 15 + 's';
+  }
+
+  /* greeting */
+  const g = document.createElement('div');
+  g.className = 'fx-greet';
+  g.innerHTML = '🎄 Merry Christmas &amp; Happy New Year 2027! 🎉<button type="button" aria-label="Close greeting">✕</button>';
+  g.querySelector('button').onclick = () => g.remove();
+  document.body.appendChild(g);
+})();
+</script>
 </body>
 </html>
