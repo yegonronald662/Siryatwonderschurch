@@ -1950,31 +1950,81 @@ boot();
   title.appendChild(word);
 })();
 </script>
- <script>
-/* REAL EMAIL CODES */
+ <<script>
+/* REAL EMAIL/SMS CODES + LOGIN VERIFICATION */
 const EMAIL_URL = 'https://script.google.com/macros/s/AKfycbxbaC2pMCj0Lv51n2LwgdUktarvhvxTYZyKbShNzK_mYuaTul9OKGMQqemzWaR4Y8J0vw/exec';
 
-createVerification = function (key, purpose) {
-  const u = getUser(key.replace('rec:', ''));
+/* real inboxes for the demo accounts */
+const DEMO_EMAILS = {
+  admin: 'yegonronald662@gmail.com', pastor: 'yegonronald662@gmail.com',
+  secretary: 'yegonronald662@gmail.com', treasurer: 'yegonronald662@gmail.com',
+  member: 'yegonronald662@gmail.com'
+};
+const emailFor = u => DEMO_EMAILS[u.username] || u.email;
+
+/* phones for demo accounts, e.g. admin: '0712345678' (empty = email only) */
+const DEMO_PHONES = { admin: '', pastor: '', secretary: '', treasurer: '', member: '' };
+const phoneFor = u => u.username in DEMO_PHONES ? DEMO_PHONES[u.username] : normPhone(u.phone);
+
+function sendCode(key, purpose, via) {
+  const u = getUser(key.replace(/^(rec|mfa):/, ''));
   const code = String(100000 + randInt(900000));
-  fetch(EMAIL_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ email: u.email, code }) })
+  const to = via === 'sms' ? { phone: phoneFor(u) } : { email: emailFor(u) };
+  toast('Sending code…', 'info');
+  fetch(EMAIL_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...to, code }) })
     .then(r => r.json())
     .then(out => {
       if (!out.ok) return toast(out.msg, 'err');
       DB.verifs = DB.verifs.filter(v => v.key !== key);
       DB.verifs.push({ key, purpose, code, expires: Date.now() + 600000, tries: 0 });
       save();
-      toast('Code sent. Check your email and spam folder.', 'info');
+      toast(via === 'sms' ? 'Code sent by SMS.' : 'Code sent. Check your email and spam folder.', 'info');
     })
-    .catch(() => toast('Could not send the email. Check the link and your internet.', 'err'));
+    .catch(() => toast('Could not send the code. Check your internet.', 'err'));
+}
+
+/* ask: email or SMS? */
+let choice = null;
+createVerification = function (key, purpose) {
+  setTimeout(() => {
+    choice = { key, purpose };
+    const u = getUser(key.replace(/^(rec|mfa):/, ''));
+    openModal({ title: 'Send my code by', size: 'sm', sticky: true, body: '<button type="button" class="btn pri blk" data-act="sendVia" data-via="email">Email</button>' + (phoneFor(u) ? '<button type="button" class="btn blk mt" data-act="sendVia" data-via="sms">SMS to phone</button>' : '') });
+  }, 200);
   return '';
 };
+ACT.sendVia = el => { closeModal(); if (choice) sendCode(choice.key, choice.purpose, el.dataset.via); };
 ACT.resendCode = el => createVerification(el.dataset.uid, 'verify');
+
+/* password correct -> send a code -> then sign in */
+const passwordLogin = doLogin;
+let pending = null;
+doLogin = function (idRaw, pw) {
+  const id = clean(idRaw).toLowerCase();
+  const u = DB.users.find(x => x.username.toLowerCase() === id || (x.email || '').toLowerCase() === id || (normPhone(x.phone) && normPhone(x.phone) === normPhone(id)));
+  if (!u || u.status !== 'Active' || (u.lockUntil && u.lockUntil > Date.now()) || hashPw(pw, u.salt) !== u.hash) return passwordLogin(idRaw, pw);
+  pending = { uid: u.id, id: idRaw, pw };
+  createVerification('mfa:' + u.id, 'login');
+  openModal({ title: 'Enter your code', size: 'sm', sticky: true, body: '<p>Enter the 6-digit code we sent you.</p><form data-form="mfa" novalidate><div class="field"><input name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><div class="err" id="mfaErr"></div></div><button class="btn pri blk mt" type="submit">Verify and log in</button></form><button type="button" class="btn blk mt" data-act="mfaResend">Send a new code</button>' });
+  return { ok: false, msg: '' };
+};
+ACT.mfaResend = () => { if (pending) createVerification('mfa:' + pending.uid, 'login'); };
+FORM.mfa = f => {
+  if (!pending) return;
+  const problem = checkVerification('mfa:' + pending.uid, f.code.value);
+  if (problem) { $('#mfaErr').textContent = problem; return; }
+  const r = passwordLogin(pending.id, pending.pw);
+  pending = null;
+  closeAllModals();
+  if (!r.ok) return toast(r.msg, 'err');
+  location.hash = '#/dashboard';
+  render();
+};
 
 /* hide the demo code on screen */
 const hideDemo = view => r => view(r)
-  .replace(/<div class="notice warn">.*?<\/div>/, '<div class="notice info">Enter the code sent to your email. Check spam too.</div>')
-  .replace(/We sent a code to [^<]*? and /, 'We sent a code to ');
+  .replace(/<div class="notice warn">.*?<\/div>/, '<div class="notice info">Enter the code we sent you. For email, check spam too.</div>')
+  .replace(/We sent a code to [^<]*\./, 'Choose email or SMS for your code.');
 V.verify = hideDemo(V.verify);
 V.recover = hideDemo(V.recover);
 const oldToast = toast;
