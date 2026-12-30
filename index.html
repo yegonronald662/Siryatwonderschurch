@@ -491,7 +491,8 @@ function seedDB() {
   [['D01', 'Youth Camp planning', -20], ['D01', 'Friday mentorship series', -5], ['D03', "Women's fellowship luncheon", -12], ['D09', 'Market outreach day', -9], ['D11', 'Food-pack distribution', -15], ['D12', 'Site clearing and foundation', -40]].forEach(a => db.departments.find(d => d.id === a[0]).activities.push({ id: N('ACT', 3), title: a[1], date: pdate(a[2]), note: 'Completed – sample activity' }));
 
   /* users (DEMO credentials) */
-  const U = (id, un, name, role, memberIdx, pw) => { const salt = 's' + randCode(6); const mem = memberIdx >= 0 ? db.members[memberIdx] : null; db.users.push({ id, username: un, name, email: mem ? mem.email : 'ict.admin@siryatwonders.example', phone: mem ? mem.phone : '0700000000', role, memberId: mem ? mem.id : null, salt, hash: hashPw(pw, salt), status: 'Active', created: nowISO(), lastLogin: null, prevLogin: null, lastActive: null, failed: 0, lockUntil: 0 }); };
+  const U = (id, un, name, role, memberIdx, pw) => { const salt = 's' + randCode(6); const mem = memberIdx >= 0 ? db.members[memberIdx] : null; db.users.push({ id, username: un, name, email: mem ? mem.email : 'philiphkipyegonrotich@gmail
+   com', phone: mem ? mem.phone : '0700000000', role, memberId: mem ? mem.id : null, salt, hash: hashPw(pw, salt), status: 'Active', created: nowISO(), lastLogin: null, prevLogin: null, lastActive: null, failed: 0, lockUntil: 0 }); };
   U('U1', 'admin', 'ICT Administrator', 'admin', -1, 'Admin@123'); U('U2', 'pastor', 'Pastor Arnold', 'pastor', 0, 'Pastor@123'); U('U3', 'secretary', 'Esther Njeri', 'secretary', 1, 'Secretary@123'); U('U4', 'treasurer', 'Samuel Mwangi', 'treasurer', 2, 'Treasurer@123'); U('U5', 'member', 'Grace Wanjiku', 'member', 3, 'Member@123');
   db.counters.USR = 5;
 
